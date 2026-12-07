@@ -1,0 +1,12 @@
+# скачанный бинарник и рабочие файлы mihomo
+mihomo.exe
+mihomo.zip
+mihomo
+bridge.log
+providers/
+
+# собранный комплект
+dist/
+
+# macOS
+.DS_Store

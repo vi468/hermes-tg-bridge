@@ -1,0 +1,83 @@
+# Мост для Telegram-бота Hermes на бесплатных узлах с GitHub.
+#
+# Через этот прокси ходит ТОЛЬКО то, что вы на него направите (у Hermes — одно
+# соединение с Telegram). Система, браузер и остальные программы остаются как были:
+# TUN-режим выключен, порт слушает только 127.0.0.1.
+#
+# Узлы берутся из публичных подписок и обновляются сами. Основная группа — около 350 узлов
+# из двух умеренных списков: их mihomo перепроверяет раз в 5 минут и держит самый
+# быстрый живой. Большая подписка (около 2 400 узлов) лежит запасом: она проверяется,
+# только если основной пул опустел, чтобы не гонять тысячи замеров вхолостую.
+
+mixed-port: 1091          # вход: HTTP-прокси (Hermes понимает его; SOCKS не нужен)
+bind-address: 127.0.0.1   # слушать только на этом компьютере
+allow-lan: false
+mode: rule
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+
+profile:
+  store-selected: true
+
+# Локальная панель для проверки: http://127.0.0.1:9090/proxies
+# Ничего наружу не отдаёт, слушает только этот компьютер.
+external-controller: 127.0.0.1:9090
+
+proxy-providers:
+  f1:
+    type: http
+    url: "https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash"
+    interval: 3600
+    path: ./providers/f1.yaml
+    health-check:
+      enable: true
+      url: "https://api.ipify.org"
+      interval: 300
+      timeout: 5000
+  f2:
+    type: http
+    url: "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml"
+    interval: 3600
+    path: ./providers/f2.yaml
+    health-check:
+      enable: true
+      url: "https://api.ipify.org"
+      interval: 300
+      timeout: 5000
+  f3:
+    type: http
+    url: "https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml"
+    interval: 7200
+    path: ./providers/f3.yaml
+    health-check:
+      enable: true
+      url: "https://api.ipify.org"
+      interval: 900
+      timeout: 8000
+
+proxy-groups:
+  - name: TG
+    type: url-test        # автопереключение: держим самый быстрый живой узел
+    url: "https://api.ipify.org"
+    interval: 300
+    tolerance: 300
+    lazy: false
+    use: [f1, f2]
+  - name: TG_RESERVE
+    type: url-test        # запасной пул: проверяется только когда понадобится
+    url: "https://api.ipify.org"
+    interval: 900
+    tolerance: 500
+    lazy: true
+    use: [f3]
+  - name: MAIN
+    type: fallback        # основная группа не отвечает — уходим в запас, в крайнем случае напрямую
+    url: "https://api.ipify.org"
+    interval: 60
+    lazy: false
+    proxies: [TG, TG_RESERVE, DIRECT]
+
+rules:
+  - MATCH,MAIN
